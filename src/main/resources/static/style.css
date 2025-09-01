@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: #f6f7fb; color: #1f2328; }
+.app { max-width: 880px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; background: white; padding: 16px; border-bottom: 1px solid #e6e8ec; position: sticky; top: 0; z-index: 10; }
+header .avatar { font-size: 28px; }
+header .title h1 { font-size: 18px; margin: 0; }
+header .title p { font-size: 12px; color: #6e7781; margin: 2px 0 0; }
+header .actions { margin-left: auto; }
+header .actions button { padding: 6px 10px; border: 1px solid #d0d7de; background: #f6f8fa; border-radius: 6px; cursor: pointer; }
+header .actions button:hover { background: #eef1f4; }
+
+main#chat { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { display: flex; }
+.msg .bubble { max-width: 70%; padding: 10px 12px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; }
+.msg.user { justify-content: flex-end; }
+.msg.user .bubble { background: #1f883d; color: white; border-bottom-right-radius: 4px; }
+.msg.bot .bubble { background: white; border: 1px solid #e6e8ec; border-bottom-left-radius: 4px; }
+.msg .sources { margin-top: 6px; font-size: 12px; color: #57606a; }
+.msg .sources a { color: #0969da; text-decoration: none; }
+.msg .sources a:hover { text-decoration: underline; }
+
+footer { display: flex; gap: 8px; padding: 12px; background: white; border-top: 1px solid #e6e8ec; position: sticky; bottom: 0; }
+footer input#q { flex: 1; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 6px; outline: none; }
+footer input#q:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.1); }
+footer button#askBtn { padding: 10px 16px; background: #0969da; color: white; border: none; border-radius: 6px; cursor: pointer; }
+footer button#askBtn:hover { background: #0759b6; }
+footer .tts { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6e7781; }

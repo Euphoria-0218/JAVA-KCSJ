@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <title>流感知识与防护自动问答系统</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+    <header>
+        <div class="avatar">🩺</div>
+        <div class="title">
+            <h1>新冠小专家（流感版）</h1>
+            <p>关于“流感”的常见问题检索与自动答复</p>
+        </div>
+        <div class="actions">
+            <button id="updateBtn" title="更新知识库">更新知识库</button>
+        </div>
+    </header>
+
+    <main id="chat">
+        <div class="msg bot">
+            <div class="bubble">你好～我是新冠小专家（流感版）。可问我：流感症状、如何预防、是否需要就医等。</div>
+        </div>
+    </main>
+
+    <footer>
+        <input id="q" type="text" placeholder="请输入关于流感的问题，例如：流感有哪些典型症状？" />
+        <button id="askBtn">发送</button>
+        <label class="tts">
+            <input type="checkbox" id="speakToggle" />
+            语音播报
+        </label>
+    </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

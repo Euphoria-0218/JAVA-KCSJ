@@ -1,0 +1,55 @@
+# Maven / Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Eclipse / STS
+.project
+.classpath
+.settings/
+.springBeans
+.sts4-cache
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.swp
+*.swo
+*~
+.tmp/
+tmp/
+.cache/
+
+# Node (如后续使用前端构建再保留)
+node_modules/
+dist/
+build/
+
+# App data（Lucene 索引不入库）
+data/index/
+!data/.gitkeep
+
+# 本地环境配置（如有）
+.env
+.env.*
+*.local.properties
+application-local.properties
+application-*.yml

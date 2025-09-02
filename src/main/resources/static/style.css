@@ -24,4 +24,10 @@ footer input#q { flex: 1; padding: 10px 12px; border: 1px solid #d0d7de; border-
 footer input#q:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,0.1); }
 footer button#askBtn { padding: 10px 16px; background: #0969da; color: white; border: none; border-radius: 6px; cursor: pointer; }
 footer button#askBtn:hover { background: #0759b6; }
+
+/* 新增：语音输入按钮样式 */
+footer button#micBtn { padding: 10px 12px; background: #f6f8fa; color: #24292f; border: 1px solid #d0d7de; border-radius: 6px; cursor: pointer; }
+footer button#micBtn:hover { background: #eef1f4; }
+footer button#micBtn.listening { background: #fff3cd; border-color: #e3b341; } /* 录音时高亮 */
+
 footer .tts { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6e7781; }

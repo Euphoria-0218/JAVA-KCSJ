@@ -2,9 +2,11 @@ package org.example.fluqa.service;
 
 import org.example.fluqa.model.Answer;
 import org.example.fluqa.util.TextUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -16,46 +18,82 @@ public class QaService {
         this.indexService = indexService;
     }
 
+    @Value("${fluqa.search.topK:8}")
+    private int topK;
+    @Value("${fluqa.search.combineN:3}")
+    private int combineN;
+    @Value("${fluqa.search.minScoreAbs:0.10}")
+    private double minScoreAbs;
+    @Value("${fluqa.search.minScoreRel:0.60}")
+    private double minScoreRel;
+
+    // 默认同时排除 news/press/covid
+    @Value("${fluqa.search.excludeUrlPatterns:(?i)(/news/|/press|/media|/events|/stories|/campaigns|covid|coronavirus)}")
+    private String excludeUrlPatterns;
+    private Pattern excludePattern;
+
+    private Pattern excludePattern() {
+        if (excludePattern == null) {
+            try { excludePattern = Pattern.compile(excludeUrlPatterns); }
+            catch (Exception e) { excludePattern = null; }
+        }
+        return excludePattern;
+    }
+
     public Answer ask(String question) {
         String q = Optional.ofNullable(question).orElse("").trim();
         if (q.isEmpty()) {
             return new Answer(question, "请描述您关于流感的具体问题，例如：流感有什么症状？如何预防？");
         }
 
-        // 规则问答（示例）
+        if (isChitChat(q)) {
+            return new Answer(question, "你好～我是流感助手。可以问我：症状、是否就医、如何预防、疫苗接种等。");
+        }
+
         String rule = ruleBasedAnswer(q);
         if (rule != null) {
-            Answer a = new Answer(question, rule);
-            return a;
+            return new Answer(question, rule);
         }
 
         try {
-            var hits = indexService.search(q, 5);
+            var hits = indexService.search(q, Math.max(topK, 1));
             if (hits.isEmpty()) {
-                return new Answer(question, "暂未在知识库中找到相关信息。请尝试更换问题表述或点击“更新知识库”后再试。");
+                return notFound(question);
             }
 
-            // 将多条命中文档的摘要合并成回答
+            boolean symptomsIntent = isSymptomsIntent(q);
+            var filtered = hits.stream()
+                    .filter(h -> !isExcludedUrl(h.url)) // 全局排除
+                    .collect(Collectors.toList());
+            if (filtered.isEmpty()) filtered = hits;
+
+            double top = filtered.get(0).score;
+            if (top < minScoreAbs) return notFound(question);
+            double cutoff = Math.max(minScoreAbs, top * minScoreRel);
+
+            List<IndexService.SearchHit> toCombine = new ArrayList<>();
+            for (var h : filtered) {
+                if (h.score >= cutoff) toCombine.add(h);
+                if (toCombine.size() >= Math.max(1, combineN)) break;
+            }
+            if (toCombine.isEmpty()) return notFound(question);
+
             StringBuilder sb = new StringBuilder();
-            int count = 0;
-            for (var hit : hits) {
-                if (count >= 3) break;
-                String snippet = hit.snippet != null ? hit.snippet : TextUtils.truncate(hit.content, 200);
-                if (snippet != null && !snippet.isBlank()) {
-                    if (sb.length() > 0) sb.append(" ");
-                    sb.append(snippet);
-                    if (!snippet.endsWith("。") && !snippet.endsWith("！") && !snippet.endsWith("？")) {
-                        sb.append("。");
-                    }
-                    count++;
+            for (var h : toCombine) {
+                String snippet = (h.snippet != null && !h.snippet.isBlank())
+                        ? h.snippet : TextUtils.truncate(h.content, 240);
+                if (snippet == null || snippet.isBlank()) continue;
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(snippet);
+                if (!snippet.endsWith("。") && !snippet.endsWith("！") && !snippet.endsWith("？")) {
+                    sb.append("。");
                 }
             }
-            String answerText = sb.length() > 0 ? sb.toString() :
-                    "已检索到相关资料，但无法生成有效摘要。请换一种问法或查看来源链接。";
+            String answerText = sb.length() > 0 ? sb.toString()
+                    : "已检索到相关资料，但无法生成有效摘要。请换一种问法或查看来源链接。";
 
             Answer ans = new Answer(question, answerText);
-
-            ans.setSources(hits.stream().limit(5).map(h ->
+            ans.setSources(filtered.stream().limit(5).map(h ->
                     new Answer.Source(
                             h.title == null || h.title.isBlank() ? "(无标题)" : h.title,
                             h.url,
@@ -63,17 +101,34 @@ public class QaService {
                             h.score
                     )
             ).collect(Collectors.toList()));
-
             return ans;
+
         } catch (Exception e) {
             return new Answer(question, "查询处理出现问题：" + e.getMessage());
         }
     }
 
+    private boolean isExcludedUrl(String url) {
+        if (url == null || url.isBlank()) return false;
+        Pattern p = excludePattern();
+        return p != null && p.matcher(url).find();
+    }
+
+    private boolean isChitChat(String q) {
+        String s = q.replaceAll("\\p{Punct}", "").trim();
+        return s.isEmpty() || "你好".equals(s) || "您好".equals(s)
+                || s.matches("哈{2,}.*") || s.matches("啊{2,}.*") || s.length() <= 2;
+    }
+
+    private boolean isSymptomsIntent(String q) {
+        String low = q.toLowerCase(Locale.ROOT);
+        return q.contains("症状") || q.contains("表现") || q.contains("体征")
+                || low.contains("symptom") || low.contains("signs");
+    }
+
     private String ruleBasedAnswer(String q) {
         String low = q.toLowerCase(Locale.ROOT);
 
-        // 简单规则库（可扩展）
         if (q.contains("流感是什么") || q.contains("流感是个什么") || low.contains("what is influenza") || q.contains("什么是流感")) {
             return "流感（Influenza）是由流感病毒引起的急性呼吸道传染病，具有传染性强、传播速度快的特点，常见症状包括发热、咳嗽、咽痛、肌肉酸痛、乏力等。高危人群（如老年人、孕妇、慢性病患者）更易出现并发症。";
         }
@@ -94,5 +149,9 @@ public class QaService {
         }
 
         return null;
+    }
+
+    private Answer notFound(String question) {
+        return new Answer(question, "没在知识库里找到足够可靠的答案。你可以试试：\"流感的典型后遗症有哪些\"、\"哪些人更容易出现并发症\"、\"发烧几天需要就医？\"。");
     }
 }

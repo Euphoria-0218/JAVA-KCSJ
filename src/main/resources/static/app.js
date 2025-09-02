@@ -73,3 +73,58 @@ updateBtn.addEventListener('click', async () => {
     updateBtn.innerText = prev;
   }
 });
+
+/* ====== 新增：语音输入（SpeechRecognition） ====== */
+const micBtn = document.getElementById('micBtn');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+function setMicUI(state) {
+  listening = state;
+  if (!micBtn) return;
+  micBtn.classList.toggle('listening', state);
+  micBtn.innerText = state ? '⏹ 停止' : '🎤 语音输入';
+}
+
+if (micBtn) {
+  if (!SpeechRecognition) {
+    micBtn.disabled = true;
+    micBtn.title = '当前浏览器不支持语音输入（SpeechRecognition）';
+  } else {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN';
+    recognition.interimResults = false; // 仅返回最终结果
+    recognition.continuous = false;     // 单次识别，结束后自动 onend
+
+    micBtn.addEventListener('click', () => {
+      try {
+        if (!listening) {
+          recognition.start();
+        } else {
+          recognition.stop();
+        }
+      } catch (e) {
+        // 某些浏览器连续 start 会抛错，忽略即可
+      }
+    });
+
+    recognition.onstart = () => setMicUI(true);
+
+    recognition.onresult = (e) => {
+      const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+      if (transcript) {
+        input.value = transcript;
+        // 若希望自动发送，取消下一行注释：
+        // ask();
+      }
+    };
+
+    recognition.onerror = () => {
+      // 常见错误：no-speech / not-allowed / aborted
+      setMicUI(false);
+    };
+
+    recognition.onend = () => setMicUI(false);
+  }
+}
